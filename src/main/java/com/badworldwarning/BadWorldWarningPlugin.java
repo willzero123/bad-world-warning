@@ -66,7 +66,7 @@ import net.runelite.http.api.worlds.WorldResult;
 @Slf4j
 @PluginDescriptor(
 	name = "Bad World Warning",
-	description = "Warns you when you're on a world outside your regions, on your bad worlds list, with an activity you want to avoid, or with a high population",
+	description = "Warns you when you're on a bad world (by region, activity, custom list, or population)",
 	tags = {"world", "worlds", "region", "regions", "location", "locations", "population", "warning", "ping"}
 )
 public class BadWorldWarningPlugin extends Plugin

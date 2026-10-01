@@ -1,3 +1,7 @@
 # Bad World Warning
 
-Warns you when you're on a bad world - outside your region, activity worlds, custom bad world list, or high population
+Warns you when the world you're on is:
+- Outside your preferred regions
+- An activity world
+- On your custom bad world list
+- A high population world

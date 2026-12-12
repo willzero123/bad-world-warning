@@ -62,7 +62,7 @@ class BadWorldWarningOverlay extends OverlayPanel
 	public Dimension render(Graphics2D graphics)
 	{
 		String reason = plugin.getBadWorldReason();
-		if (reason == null)
+		if (reason == null || !config.warningOverlay())
 		{
 			return null;
 		}

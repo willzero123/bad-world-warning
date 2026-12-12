@@ -38,18 +38,26 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.TimeUnit;
 import javax.annotation.Nullable;
 import javax.inject.Inject;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.extern.slf4j.Slf4j;
+import net.runelite.api.ChatMessageType;
 import net.runelite.api.Client;
 import net.runelite.api.EnumID;
 import net.runelite.api.GameState;
+import net.runelite.api.Player;
 import net.runelite.api.WorldType;
 import net.runelite.api.events.GameStateChanged;
+import net.runelite.api.events.GameTick;
 import net.runelite.api.events.WorldListLoad;
 import net.runelite.client.callback.ClientThread;
+import net.runelite.client.chat.ChatColorType;
+import net.runelite.client.chat.ChatMessageBuilder;
+import net.runelite.client.chat.ChatMessageManager;
+import net.runelite.client.chat.QueuedMessage;
 import net.runelite.client.config.ConfigManager;
 import net.runelite.client.eventbus.Subscribe;
 import net.runelite.client.events.ConfigChanged;
@@ -83,6 +91,9 @@ public class BadWorldWarningPlugin extends Plugin
 	private ClientThread clientThread;
 
 	@Inject
+	private ChatMessageManager chatMessageManager;
+
+	@Inject
 	private WorldService worldService;
 
 	@Inject
@@ -100,6 +111,9 @@ public class BadWorldWarningPlugin extends Plugin
 	@Getter(AccessLevel.PACKAGE)
 	@Nullable
 	private String badWorldReason;
+
+	private int lastChatWorld;
+	private long lastChatTime;
 
 	@Nullable
 	private WorldResult worlds;
@@ -128,6 +142,8 @@ public class BadWorldWarningPlugin extends Plugin
 	{
 		overlayManager.remove(overlay);
 		badWorldReason = null;
+		lastChatWorld = 0;
+		lastChatTime = 0;
 		worlds = null;
 		switcherPlayerCounts = Collections.emptyMap();
 	}
@@ -139,6 +155,52 @@ public class BadWorldWarningPlugin extends Plugin
 		{
 			checkWorld();
 		}
+		else if (event.getGameState() == GameState.LOGIN_SCREEN || event.getGameState() == GameState.HOPPING)
+		{
+			badWorldReason = null;
+			lastChatWorld = 0;
+		}
+	}
+
+	@Subscribe
+	public void onGameTick(GameTick event)
+	{
+		if (badWorldReason == null || !config.chatMessage() || client.getGameState() != GameState.LOGGED_IN)
+		{
+			return;
+		}
+
+		Player localPlayer = client.getLocalPlayer();
+		if (localPlayer == null || Strings.isNullOrEmpty(localPlayer.getName()))
+		{
+			return;
+		}
+
+		int worldId = client.getWorld();
+		long now = System.nanoTime();
+		if (lastChatWorld == worldId)
+		{
+			int minutes = config.chatRepeatMinutes();
+			if (minutes <= 0 || now - lastChatTime < TimeUnit.MINUTES.toNanos(minutes))
+			{
+				return;
+			}
+		}
+
+		ChatMessageBuilder message = new ChatMessageBuilder()
+			.append(ChatColorType.HIGHLIGHT)
+			.append("Bad world warning (W" + worldId + ")");
+		if (config.showReasons())
+		{
+			message.append(ChatColorType.NORMAL).append(" - " + badWorldReason);
+		}
+
+		chatMessageManager.queue(QueuedMessage.builder()
+			.type(ChatMessageType.CONSOLE)
+			.runeLiteFormattedMessage(message.build())
+			.build());
+		lastChatWorld = worldId;
+		lastChatTime = now;
 	}
 
 	@Subscribe
@@ -217,6 +279,10 @@ public class BadWorldWarningPlugin extends Plugin
 
 		log.debug("World {} ({}): {}", worldId, activity, reasons);
 		badWorldReason = reasons.isEmpty() ? null : String.join(", ", reasons);
+		if (badWorldReason == null || !config.chatMessage())
+		{
+			lastChatWorld = 0;
+		}
 	}
 
 	@Nullable

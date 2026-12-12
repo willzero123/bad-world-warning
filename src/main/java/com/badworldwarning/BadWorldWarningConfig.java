@@ -34,6 +34,7 @@ import net.runelite.client.config.ConfigGroup;
 import net.runelite.client.config.ConfigItem;
 import net.runelite.client.config.ConfigSection;
 import net.runelite.client.config.Range;
+import net.runelite.client.config.Units;
 
 @ConfigGroup(BadWorldWarningConfig.GROUP)
 public interface BadWorldWarningConfig extends Config
@@ -70,7 +71,7 @@ public interface BadWorldWarningConfig extends Config
 
 	@ConfigSection(
 		name = "Warning",
-		description = "How the warning looks",
+		description = "How to warn you about bad worlds",
 		position = 4
 	)
 	String WARNING_SECTION = "warningSection";
@@ -356,11 +357,51 @@ public interface BadWorldWarningConfig extends Config
 	}
 
 	@ConfigItem(
-		keyName = "warningColor",
-		name = "Warning color",
-		description = "Color of the warning text",
+		keyName = "warningOverlay",
+		name = "Warning overlay",
+		description = "Show the warning overlay while you're on a bad world",
 		section = WARNING_SECTION,
 		position = 0
+	)
+	default boolean warningOverlay()
+	{
+		return true;
+	}
+
+	@ConfigItem(
+		keyName = "chatMessage",
+		name = "Chat message",
+		description = "Show a warning in your chatbox when you're on a bad world",
+		section = WARNING_SECTION,
+		position = 1
+	)
+	default boolean chatMessage()
+	{
+		return false;
+	}
+
+	@Range(
+		min = 0
+	)
+	@Units(Units.MINUTES)
+	@ConfigItem(
+		keyName = "chatRepeatMinutes",
+		name = "Repeat chat every",
+		description = "Minutes between chat warnings on the same bad world. Set to 0 to warn only once.",
+		section = WARNING_SECTION,
+		position = 2
+	)
+	default int chatRepeatMinutes()
+	{
+		return 1;
+	}
+
+	@ConfigItem(
+		keyName = "warningColor",
+		name = "Warning color",
+		description = "Color of the overlay text",
+		section = WARNING_SECTION,
+		position = 3
 	)
 	default Color warningColor()
 	{
@@ -374,9 +415,9 @@ public interface BadWorldWarningConfig extends Config
 	@ConfigItem(
 		keyName = "fontSize",
 		name = "Font size",
-		description = "Size of the warning text",
+		description = "Size of the overlay text",
 		section = WARNING_SECTION,
-		position = 1
+		position = 4
 	)
 	default int fontSize()
 	{
@@ -386,9 +427,9 @@ public interface BadWorldWarningConfig extends Config
 	@ConfigItem(
 		keyName = "showReasons",
 		name = "Show reasons",
-		description = "Show why the world is bad underneath the warning",
+		description = "Show why the world is bad in the overlay and chat message",
 		section = WARNING_SECTION,
-		position = 2
+		position = 5
 	)
 	default boolean showReasons()
 	{
